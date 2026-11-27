@@ -2,130 +2,116 @@
 
 ## 1. Overview
 
-Security is an important component of the enterprise network design. Multiple security mechanisms are implemented to protect network devices, control traffic between departments, and restrict unauthorized access.
+Security is an important component of the enterprise network design. Multiple security mechanisms are implemented to protect network devices, control access, and restrict unauthorized connections.
 
-The network incorporates SSH for secure device management, port security for endpoint protection, Access Control Lists (ACLs) for traffic filtering, and Port Address Translation (PAT) for internet connectivity.
+The Finance department switch includes port-security configurations, sticky MAC address learning, password encryption, and a login warning banner.
 
-## 2. Secure Remote Management Using SSH
+Additional security mechanisms include SSH for secure remote management, ACLs for traffic filtering, and PAT for internet connectivity, subject to their respective device configurations.
 
-Secure Shell (SSH) is used to provide encrypted remote access to network devices.
+## 2. Finance Department – Port Security
 
-Unlike Telnet, SSH encrypts management traffic, helping protect login credentials and administrative sessions from being exposed over the network.
+Port security is configured on the Finance department switch (`Finance-SW`) to help control which devices can connect to designated access ports.
 
-**Security objectives:**
-- Enable encrypted remote device management.
-- Restrict administrative access to authorized users.
-- Avoid insecure remote management through Telnet.
+The Finance department is assigned to VLAN 30.
 
-**Example Cisco IOS configuration:**
+### Configuration Details
 
-```cisco
-hostname MLS-SW1
-ip domain-name enterprise.local
+- Switch hostname: `Finance-SW`
+- Department VLAN: VLAN 30
+- Access interfaces: FastEthernet0/3–FastEthernet0/24
+- Sticky MAC learning commands: Configured on FastEthernet0/3–FastEthernet0/24
+- Explicit port-security enablement: FastEthernet0/5
+- Statically recorded sticky MAC address on FastEthernet0/5: `0001.6385.C844`
 
-username admin secret <ADMIN_PASSWORD>
-
-crypto key generate rsa
-1024
-
-ip ssh version 2
-
-line vty 0 4
- login local
- transport input ssh
-```
-
-*Note: This is an illustrative configuration. The hostname, domain name, username, RSA key size, and VTY range should match the actual device configuration.*
-
-## 3. Port Security – Finance Department
-
-Port security is implemented on the Finance department's switch access ports to restrict unauthorized devices from connecting to the network.
-
-The configuration allows only one MAC address per protected port.
-
-**Security features:**
-- Maximum of one permitted MAC address per port.
-- Sticky MAC learning to dynamically learn and retain the connected device's MAC address.
-- Violation mode set to shutdown.
-- Unauthorized devices trigger a port-security violation.
-
-**Example Cisco IOS configuration:**
+### Configuration Example – FastEthernet0/5
 
 ```cisco
-interface FastEthernet0/1
+interface FastEthernet0/5
+ switchport access vlan 30
  switchport mode access
  switchport port-security
- switchport port-security maximum 1
  switchport port-security mac-address sticky
- switchport port-security violation shutdown
+ switchport port-security mac-address sticky 0001.6385.C844
 ```
 
-This configuration is intended for Finance department access ports. The actual interface numbers depend on the switch port assignments.
+Sticky MAC learning allows the switch to learn and retain MAC addresses associated with an interface.
 
-## 4. Access Control Lists (ACLs)
+The explicitly configured port-security feature on FastEthernet0/5 helps restrict unauthorized device connections based on the permitted MAC address.
 
-Access Control Lists are used to control network traffic based on defined rules.
+**Note:** The supplied configuration explicitly enables port security only on FastEthernet0/5. Other Finance access ports have sticky MAC commands, but do not explicitly show `switchport port-security`.
 
-ACLs help restrict unauthorized communication and enforce traffic policies between different network segments.
+## 3. Password Encryption
 
-**Security objectives:**
-- Control communication between VLANs.
-- Restrict access to sensitive network resources.
-- Permit legitimate traffic required for business operations.
-- Apply network access policies according to departmental requirements.
-
-*The exact ACL rules, source and destination networks, and interface directions should be documented from the actual running configuration.*
-
-## 5. Port Address Translation (PAT)
-
-Port Address Translation (PAT), also known as NAT overload, allows multiple private IP addresses to share a public IP address when accessing external networks.
-
-PAT translates internal private IP addresses into an externally routable address using different source port numbers to distinguish individual sessions.
-
-**Security and networking benefits:**
-- Allows multiple internal users to access the internet through a shared public IP.
-- Conserves public IPv4 addresses.
-- Hides internal private addressing from external networks.
-
-*The actual NAT inside/outside interfaces, ACL, and overload address should be documented using the router configuration.*
-
-## 6. Security Verification Commands
-
-The following commands can be used to verify the security configuration.
-
-### SSH Verification
+The Finance switch has the following global configuration:
 
 ```cisco
-show ip ssh
+service password-encryption
+```
+
+This command encrypts or obfuscates supported plaintext passwords in the device configuration.
+
+It provides basic protection against casual viewing of passwords in configuration output. Cisco Type 7 encryption is reversible and should not be considered strong password security.
+
+## 4. Login Warning Banner
+
+A Message of the Day (MOTD) banner is configured to warn unauthorized users before accessing the switch.
+
+```cisco
+banner motd ^CNO Unauthorised Access!!^C
+```
+
+This displays an access warning when users connect to the device.
+
+## 5. Console and Remote Access Authentication
+
+Console login authentication is configured using:
+
+```cisco
+line con 0
+ password 7 <REDACTED>
+ login
+```
+
+VTY lines are configured with login authentication:
+
+```cisco
+line vty 0 4
+ login
+
+line vty 5 15
+ login
+```
+
+The supplied configuration does not show a VTY password or local username configuration. SSH is also not demonstrated by this configuration.
+
+## 6. VLAN 1 Shutdown
+
+The default VLAN 1 SVI is administratively disabled:
+
+```cisco
+interface Vlan1
+ no ip address
+ shutdown
+```
+
+This prevents the VLAN 1 SVI from operating as an active Layer 3 interface on this switch.
+
+## 7. Verification Commands
+
+The following commands can be used to inspect the security configuration:
+
+```cisco
 show running-config
-```
-
-### Port Security Verification
-
-```cisco
 show port-security
-show port-security interface FastEthernet0/1
+show port-security interface FastEthernet0/5
 show port-security address
+show vlan brief
 ```
 
-### ACL Verification
+## 8. Conclusion
 
-```cisco
-show access-lists
-show ip interface
-```
+The Finance department switch incorporates basic network security measures, including sticky MAC address configuration, explicitly enabled port security on FastEthernet0/5, password encryption, console authentication, and an unauthorized-access warning banner.
 
-### NAT/PAT Verification
+These configurations contribute to improved access control and network administration within the Finance department.
 
-```cisco
-show ip nat translations
-show ip nat statistics
-```
-
-## 7. Conclusion
-
-The security implementation adds multiple layers of protection to the enterprise network.
-
-SSH provides secure administrative access, port security helps prevent unauthorized endpoint connections, ACLs enforce traffic restrictions, and PAT enables private network devices to access external networks.
-
-Together, these mechanisms contribute to a more controlled and secure enterprise network environment.
+Further security enhancements can include consistent port-security enforcement across all Finance access ports, appropriate violation settings, and secure SSH-based remote management.
