@@ -21,9 +21,7 @@ The network follows a hierarchical design incorporating:
 
 ### Network Topology
 
-![Enterprise Network Topology](Screenshots/network-topology.png)
-
-*Complete three-floor enterprise network topology designed in Cisco Packet Tracer.*
+<img width="823" height="635" alt="Screenshot 2026-11-27 at 9 05 01 PM" src="https://github.com/user-attachments/assets/f04aa143-1390-46ea-b63b-e949be39c0c2" />
 
 ## Business Requirements
 
